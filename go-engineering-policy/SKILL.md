@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.1.2'
+  version: '0.1.3'
 ---
 
 # Go Engineering Policy
@@ -371,7 +371,7 @@ or even another Go module.
   `Test`, `TestF`, `TestT`, `TestT_M` with optional `_suffixCamelCase`.
 - Place test functions in the same order as tested code.
 - Use `github.com/powerman/check` for assertions,
-  begin most tests with `tt.Parallel()` and `t := check.T(tt).MustAll()`,
+  begin most tests with `tt.Parallel()` and `t := check.Must(tt)`,
   use shortcut methods when available instead of `t.True(complex expression)`
   (e.g. `t.Nil(err)`, `t.Err(err, wantErr)`, `t.Match(err, "substr")`, `t.Len(res)`, etc.).
 - Extensively use test helpers to reduce code duplication within and between tests.
