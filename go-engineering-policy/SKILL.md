@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.1.3'
+  version: '0.2.0'
 ---
 
 # Go Engineering Policy
@@ -146,6 +146,50 @@ Package doc (`doc.go`):
 Examples everywhere (README, doc comments, `example_test.go`) must promote
 the library's recommended usage conventions (naming schemes, embedding style)
 from the first release, consistently across all three places.
+
+## Types, Constructors and Files
+
+- Inside a package use case as visibility, for unexported types too:
+  capitalize each field or method which is used outside of
+  the methods and constructors of its type, and keep all others lowercase.
+- Name a constructor after its type: `NewLog`, not `New`.
+  `New` is fine only for the main type of a package named after it.
+- Do not mix two styles of setting up a value:
+  either it is created without a constructor, by setting its fields,
+  or it has a constructor, and then it is changed only by methods.
+- Choose between a method of a named slice or map type (`wants.Match(e)`)
+  and a function over a plain one (`matchWants(e, wants)`)
+  by what is clearer and harder to misuse.
+- Use an enum (`queryKind`) instead of several mutually exclusive bools,
+  and an interface with a type per variant instead of a struct
+  where the set of used fields depends on the variant.
+- Return "not found" as nil or `ok`, not as -1.
+  If a caller has to explain it, return the reason too.
+- Name files after types (`attr_want.go`).
+  A big part of a type may have its own file (`log_report.go`).
+  Helpers which do not depend on types of the package go to `util.go`.
+
+## Long Calls
+
+Overrides conflicting recommendations from:
+
+- golang-code-style § Line Length & Breaking
+
+Break a call by its readability, not by the number of its arguments:
+a call with 4+ arguments stays on one line while it is easy to read.
+
+```go
+// Good.
+l.report(ok, q, entries, reason)
+
+// Bad - the arguments take more attention than the call.
+l.report(
+    ok,
+    q,
+    entries,
+    reason,
+)
+```
 
 ## Variable Scope Policy
 
