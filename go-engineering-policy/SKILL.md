@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.2.0'
+  version: '0.3.0'
 ---
 
 # Go Engineering Policy
@@ -147,16 +147,45 @@ Examples everywhere (README, doc comments, `example_test.go`) must promote
 the library's recommended usage conventions (naming schemes, embedding style)
 from the first release, consistently across all three places.
 
-## Types, Constructors and Files
+## Files, Types and Constructors
 
-- Inside a package use case as visibility, for unexported types too:
-  capitalize each field or method which is used outside of
-  the methods and constructors of its type, and keep all others lowercase.
+Treat a file as a small package inside the real one:
+
+- A file contains one entity, and is named after it (`recorder.go`).
+  Usually it is a type with its constructors and methods.
+  Its slice or map type (`type users []user`) and small auxiliary types
+  which no other file uses are parts of the same entity.
+- Methods of a big type may take several files with a common prefix (`log.go`, `log_report.go`).
+  These files count as one in the rules below.
+- Case of a field or method is its visibility outside of the file, for unexported types too:
+  capitalize the ones used by other files, and keep all others lowercase.
+  Code in the same file uses lowercase ones freely, whatever type it belongs to.
+- For an exported type capitalizing also means public API.
+  So if other files need its private fields or methods,
+  extract these into an unexported type, maybe in its own file.
+- Helpers which do not depend on types of the package go to `util.go`.
+
+Order code in a file so that it is easy to review from top to bottom:
+
+- Callers go above callees.
+  So capitalized methods, the API of the file, usually go first.
+- A short helper (a function or a lowercase method) with a single caller goes right below it,
+  even if this puts the helper between capitalized methods.
+- A helper with several callers goes to the bottom of the file,
+  because there is no single caller to keep it next to.
+- A long helper goes to the bottom even if it has a single caller:
+  in the middle it interrupts reading,
+  and looks like the methods are over and only helpers are left.
+- Keep related helpers grouped (e.g. callbacks of the same handler),
+  even if this breaks the locality rule above.
+
+Types and constructors:
+
 - Name a constructor after its type: `NewLog`, not `New`.
   `New` is fine only for the main type of a package named after it.
-- Do not mix two styles of setting up a value:
-  either it is created without a constructor, by setting its fields,
-  or it has a constructor, and then it is changed only by methods.
+- Other files set up a value in one of two ways, never in both:
+  either without a constructor, by setting its fields,
+  or by a constructor, and then they change it only by methods.
 - Choose between a method of a named slice or map type (`wants.Match(e)`)
   and a function over a plain one (`matchWants(e, wants)`)
   by what is clearer and harder to misuse.
@@ -165,9 +194,6 @@ from the first release, consistently across all three places.
   where the set of used fields depends on the variant.
 - Return "not found" as nil or `ok`, not as -1.
   If a caller has to explain it, return the reason too.
-- Name files after types (`attr_want.go`).
-  A big part of a type may have its own file (`log_report.go`).
-  Helpers which do not depend on types of the package go to `util.go`.
 
 ## Long Calls
 
