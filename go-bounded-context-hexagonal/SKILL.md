@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for Go CLI and backend service applications. For reusable libraries, prefer library-focused Go skills instead of this application-architecture skill.
 metadata:
   author: powerman
-  version: '0.6.1'
+  version: '0.6.2'
 ---
 
 # Bounded-Context Hexagonal
@@ -19,8 +19,10 @@ When recommendations conflict:
 
 - This skill wins for application boundaries, package layout, ports/adapters, and wiring.
 - For the user's own projects and for new application code,
-  prefer this skill over generic architecture or design-pattern guidance,
-  including `golang-design-patterns`.
+  this skill explicitly supersedes generic architecture or design-pattern guidance,
+  including `samber/cc-skills-golang@golang-design-patterns`.
+  So do not ask the user to choose an architecture,
+  unless they want to compare alternatives.
 - `golang-design-patterns` remains useful as background reference material
   and for understanding or adapting third-party codebases
   that already follow another architecture.

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using mise and Go.
 metadata:
   author: powerman
-  version: '0.5.0'
+  version: '0.5.1'
 ---
 
 # Project Scripts
@@ -14,11 +14,13 @@ Shell is a poor language for programming, so projects keep logic out of shell sc
 When a script can't be avoided, it climbs a ladder of places,
 and a script which gets complex is rewritten in Go instead of growing in shell.
 
-This approach is being tried on real projects.
-Follow it by default, so that results of different projects can be compared.
+This approach is still being worked out on real projects.
+When a project already has Go scripts in `scripts/`,
+follow its code where it differs from this skill,
+and tell the user about the difference: the skill may need an update.
+In a project without them follow this skill.
 When a rule clearly doesn't fit the situation, deviate, say why,
-and tell the user where the approach caused friction:
-this feedback is what decides whether the approach survives.
+and tell the user where the approach caused friction.
 Most rules below rest on verified behaviour of mise
 (`references/mise-facts.md` of the `mise-toml-style` skill) or on other skills;
 the few which are only a current choice are marked so.

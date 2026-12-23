@@ -5,13 +5,14 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.3.0'
+  version: '0.3.1'
 ---
 
 # Go Engineering Policy
 
-This skill defines mandatory Go engineering policies
-that ALWAYS take effect when working with Go code.
+This skill is the user's own Go policy.
+Its rules are mandatory, not suggestions,
+and ALWAYS take effect when working with Go code.
 
 Apply these rules during:
 
@@ -21,15 +22,19 @@ Apply these rules during:
 - architecture discussions
 - style discussions
 
-When recommendations from other Go-related skills conflict:
+This skill explicitly supersedes every other Go skill where they conflict, including:
 
-- this skill takes precedence
-  for non-architectural Go conventions, coding policy,
-  and engineering defaults;
-- `go-bounded-context-hexagonal` takes precedence
-  for application boundaries, package layout, ports/adapters, wiring,
-  and default project structure
-  in the user's own or new Go applications.
+- `samber/cc-skills-golang@golang-code-style`
+- `samber/cc-skills-golang@golang-data-structures`
+- `samber/cc-skills-golang@golang-design-patterns`
+
+Such a conflict is resolved here, so do not mention it in the code:
+a comment required by another skill for an ignored rule is not needed.
+
+The only exception is `go-bounded-context-hexagonal`, which takes precedence
+for application boundaries, package layout, ports/adapters, wiring,
+and default project structure
+in the user's own or new Go applications.
 
 ## Architecture
 
@@ -72,19 +77,6 @@ Overrides conflicting recommendations from:
 - Repo-internal helper packages shared by multiple apps
   may live in repo-root `internal/`
   when they are not part of any single app's public boundary.
-
-### Non-Go repo with Go scripts
-
-```text
-non-go-project
-└── scripts
-    ├── go.mod
-    ├── go.work             Contains go version and `use .`, needed for `gorun`.
-    └── some-name
-        └── main.go
-```
-
-To run a script: `GOWORK="$PWD/scripts/go.work" gorun ./scripts/some-name [args…]`.
 
 ### Go library
 
@@ -419,8 +411,11 @@ client, err := NewClient(Config{
 
 ## Code Generation from Go Interfaces
 
-Use templates for [mockery](https://github.com/vektra/mockery) v3
-to generate any code derived from Go interfaces (stateful fakes, adapters, wrappers),
+Generate mocks for interaction-based tests by `mockgen` (see [Golang Testing](#golang-testing)).
+An interface may have both such a mock and a fake.
+
+For all other code derived from Go interfaces (stateful fakes, adapters, wrappers)
+use templates for [mockery](https://github.com/vektra/mockery) v3
 instead of adding a dedicated generator for each kind of code:
 mockery loads packages, types and imports, and a template defines only the generated code.
 
