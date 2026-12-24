@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.7.1'
+  version: '0.8.0'
 ---
 
 # Go Engineering Policy
@@ -156,6 +156,13 @@ Types and constructors:
   when the package name already tells what is created, whatever the type name is
   (`redis.New` returns `*redis.Adapter`).
   Name other constructors after their types (`slogtest.NewLog`).
+- `Must` tells that a function can fail by its nature
+  (it compiles a regexp, calls another `Must`, or has a variant which returns an error),
+  but here a failure means a bug in the caller, so there is no error to handle.
+  A panic which is an implementation detail (e.g. a check for nil) is fine in a usual `New`:
+  adding or removing it should not rename a public constructor.
+  Add `Must` to the full name, so the pair is easy to find:
+  `Compile` → `MustCompile`, `NewXxx` → `MustNewXxx`, even if there is no `NewXxx` yet.
 - Other files set up a value in one of two ways, never in both:
   either without a constructor, by setting its fields,
   or by a constructor, and then they change it only by methods.
