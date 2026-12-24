@@ -139,12 +139,20 @@ sources = ['.claude-plugin/*', '*/SKILL.md', 'mise.lock']
 run = 'claude plugin validate .'
 
 [tasks.'lint:skills']
-description = 'Validate skills against the Agent Skills specification'
+description = 'Validate skills against the Agent Skills specification and the size limit'
 hide = true
 sources = ['*/SKILL.md', 'mise.lock']
+# Compaction in Claude Code silently cuts a loaded skill to 5000 tokens,
+# estimated as 20000 characters.
+# The body of SKILL.md must be a bit smaller, because the path of the skill is added to it.
 run = '''
 for f in */SKILL.md; do
     agentskills validate "${f%/SKILL.md}" >/dev/null
+    size=$(sed '1,/^---$/d' "$f" | LC_ALL=C.UTF-8 wc -m)
+    if [ "$size" -gt 19800 ]; then
+        echo "$f: body has $size characters, max 19800: move a part of it to references/" >&2
+        exit 1
+    fi
 done
 '''
 
