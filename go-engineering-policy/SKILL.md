@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.5.0'
+  version: '0.6.0'
 ---
 
 # Go Engineering Policy
@@ -96,57 +96,14 @@ go-library
 └── *.go
 ```
 
+Before writing or reviewing README, `doc.go` or examples of a library
+read `references/library-docs.md`: what goes where, and what each of them must have.
+
 ### Go applications
 
 For CLI apps, backend services, modular monoliths, and multi-app repositories,
 defer to `go-bounded-context-hexagonal`
 for the canonical layout instead of using a separate structure from this policy.
-
-## Library Documentation: README vs Package Doc
-
-Split content between README and package doc (`doc.go`) by audience, not by topic:
-README answers an evaluating visitor ("should I use this? why is feature X missing?"),
-package doc answers a user of the package ("how do I use this correctly?").
-pkg.go.dev renders both, so full duplication is never needed;
-only the headline positioning stance may live in both,
-everything else is single-homed by the audience criterion.
-
-README:
-
-- Start with a Rationale section before any code:
-  what is wrong with the typical approach in the existing ecosystem
-  and why this library solves the task from a different direction.
-  A one-line description plus a feature list does not explain why the library exists.
-- Comparison with alternatives must be honest:
-  compare feature-by-feature only against libraries solving the same problem;
-  for libraries solving a different problem say so explicitly
-  and give a "pick them if …, pick this if …" rule
-  instead of a feature table where competitors lose by definition
-  (because they are not about this functionality at all).
-- Non-goals in README are positioning stances:
-  answers to "why is feature X missing", with the reasoning.
-- Quick start must show the payoff, not just the API surface.
-  When the API separates roles (e.g. a private writer vs a read-only view),
-  split the example into those roles
-  and put the state-changing calls into the role that owns them.
-  Use comments to teach key semantics inline
-  (e.g. how an aggregate status evolves after each call).
-- Guidance sections must be understandable without knowing the author's other projects:
-  generalize ("several services in one binary") instead of project-specific framing.
-
-Package doc (`doc.go`):
-
-- Rationale states what tasks the package solves and why this design —
-  no ecosystem surveys or comparisons with alternatives (that is README material).
-- Document contracts and semantics the user must follow:
-  invariants, conventions, concurrency guarantees.
-- Non-goals in package doc are usage guidance,
-  phrased as instructions (what to do instead), not positioning.
-- No project-specific jargon from the repo the library was extracted from.
-
-Examples everywhere (README, doc comments, `example_test.go`) must promote
-the library's recommended usage conventions (naming schemes, embedding style)
-from the first release, consistently across all three places.
 
 ## Files, Types and Constructors
 
@@ -196,7 +153,7 @@ Types and constructors:
 - Choose between a method of a named slice or map type (`wants.Match(e)`)
   and a function over a plain one (`matchWants(e, wants)`)
   by what is clearer and harder to misuse.
-- Use an enum (like `TLSMode` below) instead of several mutually exclusive bools.
+- Use an enum (e.g. `TLSMode`: default, enabled, disabled) instead of several mutually exclusive bools.
 - In a struct with such an enum, a field which some variant does not use is fine:
   one exception is easy to keep in mind.
   But when there are about three such fields, the reader has to remember
@@ -206,6 +163,33 @@ Types and constructors:
   a mode there is a flag/enum next to the fields it controls.
 - Return "not found" as nil or `ok`, not as -1.
   If a caller has to explain it, return the reason too.
+
+## Golang Testing
+
+- A panic in a test on a broken value from the code under test
+  (e.g. in `errors.Is` on a typed nil error) reveals a bug:
+  do not add `recover` or nil checks for it, and do not report it as a problem.
+- Use an external test package (`package xxx_test`).
+- Name test functions using same naming convention as to declare examples:
+  `Test`, `TestF`, `TestT`, `TestT_M` with optional `_suffixCamelCase`.
+- Place test functions in the same order as tested code.
+- Use `github.com/powerman/check` for assertions,
+  begin most tests with `tt.Parallel()` and `t := check.Must(tt)`,
+  use shortcut methods when available instead of `t.True(complex expression)`
+  (e.g. `t.Nil(err)`, `t.Err(err, wantErr)`, `t.Match(err, "substr")`, `t.Len(res)`, etc.).
+- Extensively use test helpers to reduce code duplication within and between tests.
+- Choose between a real dependency, a mock and a fake for each test,
+  not once for the whole interface.
+- Use [gomock](https://go.uber.org/mock/mockgen) by default for interaction-based tests,
+  where the assertions are about exact calls, arguments, call counts, matchers, or ordering.
+- Use the mockery template
+  [`fake`](https://pkg.go.dev/github.com/powerman/mockery-templates/fake) for stateful fakes,
+  when tests are clearer as world-state transitions than as long `EXPECT()` chains,
+  especially when a dependency needs default behavior plus queued per-call overrides
+  and optional post-hoc inspection of call history.
+  Keep the state in an in-memory implementation passed to `NewFakeXFrom`,
+  or in a test helper which embeds the fake and changes the state from `SetDefaultHook`.
+  Assert on that state and inject failures with `PushReturn`.
 
 ## Long Calls
 
@@ -328,113 +312,7 @@ Do not add a no-op `Clone` just in case:
 if a nested config gets `Clone` later, the parent's `Resolve` still calls it,
 and only an existing parent `Clone` may miss it — an accepted trade-off.
 
-```go
-type TLSMode uint8
-
-const (
-    TLSDefault TLSMode = iota
-    TLSEnabled
-    TLSDisabled
-
-    tlsModeCount
-)
-
-func (m TLSMode) Valid() bool { return m < tlsModeCount }
-
-// Sentinel.
-const NoTimeout time.Duration = -1
-
-type Config struct {
-    // --- Core fields (no default semantics) ---
-    AppName          string
-    Tags             []string
-    Headers          map[string]string
-    // --- Options (has defaults) ---
-    // Zero value is not valid and thus means "use default".
-    Host             string        // "" = default
-    Port             int           // 0 = default
-    // Enum (alternative to *bool which does not enforce Clone requirement).
-    TLS              TLSMode       // default/enabled/disabled
-    // Pointer (all values are valid including zero).
-    WriteBufferBytes *int          // nil = default, new(0) = explicit zero
-    // Sentinel (zero is a valid value, but not all values are valid).
-    ReadTimeout      time.Duration // 0 = default, NoTimeout = disable
-    // Separate flag/enum (alternative to Pointer and Sentinel).
-    WriteTimeout     time.Duration // 0 = default
-    NoWriteTimeout   bool          // true = no timeout, even default; WriteTimeout must be 0
-}
-
-// Required only if Config contains mutable data which needs a deep copy.
-func (c Config) Clone() Config {
-    c.Tags = slices.Clone(c.Tags)
-    c.Headers = maps.Clone(c.Headers)
-    if c.WriteBufferBytes != nil {
-        c.WriteBufferBytes = new(*c.WriteBufferBytes)
-    }
-    return c
-}
-
-// Resolve returns a ready-to-use deep copy of cfg:
-// with defaults applied, values normalized, and everything validated.
-// It is idempotent.
-func (c Config) Resolve() (Config, error) {
-    c = c.Clone()
-    // Defaults.
-    if c.Host == "" {
-        c.Host = "localhost"
-    }
-    if c.Port == 0 {
-        c.Port = 1234
-    }
-    if c.TLS == TLSDefault {
-        c.TLS = TLSEnabled
-    }
-    if c.WriteBufferBytes == nil {
-        c.WriteBufferBytes = new(4096)
-    }
-    if c.ReadTimeout == 0 {
-        c.ReadTimeout = 10 * time.Second
-    }
-    // With NoWriteTimeout a default here would make the next Resolve fail.
-    if c.WriteTimeout == 0 && !c.NoWriteTimeout {
-        c.WriteTimeout = 10 * time.Second
-    }
-    // Normalize.
-    c.AppName = strings.TrimSpace(c.AppName)
-    // Validate.
-    var err error
-    if c.AppName == "" {
-        err = errors.Join(err, ErrNoAppName)
-    }
-    if !c.TLS.Valid() {
-        err = errors.Join(err, ErrInvalidTLSMode)
-    }
-    if c.ReadTimeout < NoTimeout {
-        err = errors.Join(err, ErrInvalidReadTimeout)
-    }
-    if c.NoWriteTimeout && c.WriteTimeout != 0 {
-        err = errors.Join(err, ErrConflictingWriteTimeout)
-    }
-    return c, err
-}
-
-func NewClient(cfg Config) (*Client, error) {
-    cfg, err := cfg.Resolve()
-    if err != nil {
-        return nil, err
-    }
-    return &Client{cfg: cfg}, nil
-}
-
-client, err := NewClient(Config{
-    AppName:          "example",
-    Port:             8080,
-    TLS:              TLSEnabled,
-    WriteBufferBytes: new(0),
-    ReadTimeout:      NoTimeout,
-    NoWriteTimeout:   true,
-})
-```
+Before writing or changing such a `Config` read `references/config-example.md`.
 
 ## Code Generation from Go Interfaces
 
@@ -455,42 +333,3 @@ By default put generated code next to the interface, in a file named `*.*.go`
 such a name is easy to exclude in the config of a linter.
 Some projects have a reason for another place:
 a separate package (e.g. `xxxtest`) or even another Go module.
-
-## Golang Testing
-
-- Tests must only test the project's own code, not stdlib or third-party libraries:
-  test your logic, not the underlying library.
-- Replace an external dependency (e.g. `os`, a database, a service, a neighbor module)
-  to make a test fast, or to get a result which is hard to get from the real one (e.g. an error).
-  A replacement must neither hide bugs nor make the test more complex,
-  so choose for each test, not once for the whole interface:
-  - Use the real dependency when a replacement can't reveal the bugs this test is for
-    (e.g. a mock accepts an SQL query with a syntax error),
-    or when the real one is just as convenient:
-    already running (e.g. in docker compose), fast, and test data are easy to isolate.
-  - Use a mock or a fake provided by the dependency itself (e.g. by a neighbor module
-    in a monorepo) instead of generating your own.
-  - Otherwise use a mock or a fake (see below), whichever makes this test clearer.
-- Tests and test helpers must reveal bugs, not survive them:
-  a panic on a broken value from the code under test
-  (e.g. in `errors.Is` on a typed nil error) is a good result, even in an unrelated test.
-  Do not add `recover` or nil checks for it, and do not report it as a problem.
-- Use an external test package (`package xxx_test`).
-- Name test functions using same naming convention as to declare examples:
-  `Test`, `TestF`, `TestT`, `TestT_M` with optional `_suffixCamelCase`.
-- Place test functions in the same order as tested code.
-- Use `github.com/powerman/check` for assertions,
-  begin most tests with `tt.Parallel()` and `t := check.Must(tt)`,
-  use shortcut methods when available instead of `t.True(complex expression)`
-  (e.g. `t.Nil(err)`, `t.Err(err, wantErr)`, `t.Match(err, "substr")`, `t.Len(res)`, etc.).
-- Extensively use test helpers to reduce code duplication within and between tests.
-- Use [gomock](https://go.uber.org/mock/mockgen) by default for interaction-based tests,
-  where the assertions are about exact calls, arguments, call counts, matchers, or ordering.
-- Use the mockery template
-  [`fake`](https://pkg.go.dev/github.com/powerman/mockery-templates/fake) for stateful fakes,
-  when tests are clearer as world-state transitions than as long `EXPECT()` chains,
-  especially when a dependency needs default behavior plus queued per-call overrides
-  and optional post-hoc inspection of call history.
-  Keep the state in an in-memory implementation passed to `NewFakeXFrom`,
-  or in a test helper which embeds the fake and changes the state from `SetDefaultHook`.
-  Assert on that state and inject failures with `PushReturn`.
