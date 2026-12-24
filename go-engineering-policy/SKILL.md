@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.3.1'
+  version: '0.4.0'
 ---
 
 # Go Engineering Policy
@@ -431,6 +431,10 @@ or even another Go module.
 
 - Tests must only test the project's own code, not stdlib or third-party libraries.
   Mock external dependencies (e.g. `os`) and test your logic, not the underlying library.
+- Tests and test helpers must reveal bugs, not survive them:
+  a panic on a broken value from the code under test
+  (e.g. in `errors.Is` on a typed nil error) is a good result, even in an unrelated test.
+  Do not add `recover` or nil checks for it, and do not report it as a problem.
 - Use an external test package (`package xxx_test`).
 - Name test functions using same naming convention as to declare examples:
   `Test`, `TestF`, `TestT`, `TestT_M` with optional `_suffixCamelCase`.
