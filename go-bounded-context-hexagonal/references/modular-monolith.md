@@ -5,7 +5,7 @@ wiring those apps into one binary,
 or designing how one embedded application calls another in-process.
 
 This is **one reference implementation**, not a mandate.
-The mandatory rules are in SKILL.md (each app is an application module;
+The mandatory rules are in `importable-and-monolith.md` (each app is an application module;
 cross-app data ownership holds; collaborate through a composition root).
 The shapes below are platform-agnostic illustrations.
 

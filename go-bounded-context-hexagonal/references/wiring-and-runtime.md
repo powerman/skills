@@ -4,9 +4,37 @@ Read this when implementing or reviewing `wire.go` for a backend service or a CL
 deciding what an application's wiring should return,
 or wiring the process lifecycle in `main.go`.
 
-This is **one reference implementation**, not a mandate. The mandatory rules are in SKILL.md
+The mandatory rules are in SKILL.md
 (`wire.go` is wiring-only and starts nothing; `main` owns process lifecycle).
-The shapes below are illustrations; adapt the names and types to your own building blocks.
+The first two sections below are defaults for any application.
+The rest is **one reference implementation**, not a mandate:
+adapt the names and types to your own building blocks.
+
+## Prefer one wiring entrypoint
+
+Recommend one main wiring entrypoint per application as the default.
+In practice, the API that is convenient for the application's own integration tests
+is often also the API that works well for:
+
+- a single-application binary
+- a monolith binary with many applications
+- integration tests in other applications or repositories
+
+A single entrypoint helps keep the application boundary coherent.
+Only introduce multiple wiring entrypoints when the concrete use cases truly diverge.
+
+## Design the returned value for all main consumers
+
+The main wiring entrypoint should usually return a value that can satisfy all key consumers
+with minimal adaptation:
+
+- CLI code needs direct access to the application's in-process API
+- server code needs the prepared inbound adapters or startable components
+- integration tests may need mock injection plus `port.App` access for introspection
+
+The stable rule is: make wiring explicit, reusable, testable, and separate from `main.go`.
+Do not optimize `wire.go` for one executable
+in a way that makes the same application harder to reuse elsewhere.
 
 ## The split: wire builds, a serve loop runs
 
