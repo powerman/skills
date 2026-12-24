@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for Go CLI and backend service applications. For reusable libraries, prefer library-focused Go skills instead of this application-architecture skill.
 metadata:
   author: powerman
-  version: '0.6.2'
+  version: '0.7.0'
 ---
 
 # Bounded-Context Hexagonal
@@ -254,13 +254,8 @@ modular-monolith/
 │       ├── main.go
 │       └── wire.go             Composes the embedded apps via apps.go.
 ├── dom/                        Optional shared pure business types if public outside repo.
-├── internal/
-│   └── dom/                    Optional shared pure business types if only repo-internal.
-└── platform/
-    ├── log/
-    ├── metrics/
-    ├── repo/
-    └── serve/
+└── internal/
+    └── dom/                    Optional shared pure business types if only repo-internal.
 ```
 
 Rules for this variant:
@@ -617,12 +612,16 @@ If used, keep the bare context name for runtime identity
 
 ## Testing Strategy
 
-- Generate mocks for all In/Out ports.
-- Test business logic with unit tests using mocks for Out ports.
+Choose between a real dependency, a fake and a mock for each test
+as described in `go-engineering-policy` § Golang Testing.
+For this architecture it usually means:
+
+- Test business logic with unit tests using mocks or fakes for Out ports.
 - Test In adapters with unit tests using a mock `port.App`.
 - Test DAL adapters with integration tests against a real temporary database.
-- Test other Out adapters with integration tests against fake or real network services
-  started by the test.
+- Test other Out adapters against whatever suits the particular service:
+  a real instance, a fake network service started by the test, or a mock of its client.
+  A third-party service (e.g. Stripe) is not different in this respect.
 - For services, add smoke tests that exercise:
   - each external API entrypoint
   - each subscriber or event-consumer type
