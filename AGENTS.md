@@ -4,6 +4,20 @@
 
 A collection of Agent Skills.
 
+## Writing and Reviewing Skills
+
+Skills are written for a smart model, not for a mechanical linter.
+
+- Explain the reason of a rule instead of listing its exceptions:
+  they follow from a clear reason, and a list is never complete.
+- A measure left to judgment ("short", "clearer", "related") is deliberate:
+  do not report a missing threshold.
+- Report a conflict only with a realistic task in which a capable agent
+  would do a wrong thing because of it, and tell what exactly goes wrong.
+  Check first that priorities between skills, `AGENTS.md` and the project do not resolve it.
+- Prefer rewording an ambiguous phrase to adding a rule.
+- It is fine to find nothing.
+
 ## Mandatory Rules
 
 ### Contribution Requirements
