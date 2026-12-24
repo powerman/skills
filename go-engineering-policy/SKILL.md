@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.6.0'
+  version: '0.7.0'
 ---
 
 # Go Engineering Policy
@@ -19,6 +19,11 @@ if following one of them makes the code less clear, do not follow it.
 Instructions of the current project (e.g. `AGENTS.md`) take precedence over this skill.
 In somebody else's project (e.g. a fork) its evident style does too, even without instructions:
 do not bring `check` into a project which uses `testify` or plain `testing`.
+
+Apply these rules to code which the task adds or changes.
+If other code should be moved or updated to follow them too (e.g. the Go version in `go.mod`),
+propose it as a separate step, after the current task is reviewed and committed.
+When extending an existing type or API keep its style instead of mixing two styles in it.
 
 Apply these rules during:
 
@@ -138,15 +143,16 @@ Order code in a file so that it is easy to review from top to bottom:
 - A long helper goes to the bottom even if it has a single caller:
   in the middle it interrupts reading,
   and looks like the methods are over and only helpers are left.
-- Keep related helpers grouped (e.g. callbacks of the same handler),
-  even if this breaks the locality rule above.
+- Keep related helpers grouped (e.g. callbacks of the same handler).
+  A group is read as a whole, so the rules above apply to it and not to its separate helpers:
+  e.g. a long group goes to the bottom even if each helper in it is short.
 
 Types and constructors:
 
-- Name a constructor after its type: `NewLog`, not `New`.
-  `New` is fine only for the main type of a package
+- Use `New` for the main type of a package
   when the package name already tells what is created, whatever the type name is
   (`redis.New` returns `*redis.Adapter`).
+  Name other constructors after their types (`slogtest.NewLog`).
 - Other files set up a value in one of two ways, never in both:
   either without a constructor, by setting its fields,
   or by a constructor, and then they change it only by methods.
@@ -161,7 +167,7 @@ Types and constructors:
   In between choose what is clearer.
   This does not apply to a `Config`, because users fill it by a literal:
   a mode there is a flag/enum next to the fields it controls.
-- Return "not found" as nil or `ok`, not as -1.
+- Return "not found" in the usual Go way (nil, `ok` or an error), but not as -1.
   If a caller has to explain it, return the reason too.
 
 ## Golang Testing
@@ -169,7 +175,11 @@ Types and constructors:
 - A panic in a test on a broken value from the code under test
   (e.g. in `errors.Is` on a typed nil error) reveals a bug:
   do not add `recover` or nil checks for it, and do not report it as a problem.
-- Use an external test package (`package xxx_test`).
+- Use an external test package (`package xxx_test`):
+  tests of the public API do not break when implementation details and internal helpers change.
+  So use internals (by `export_test.go` or a test in the package itself)
+  only where the public API is not enough:
+  e.g. to inject a mock, to test a complex helper, or to test package main.
 - Name test functions using same naming convention as to declare examples:
   `Test`, `TestF`, `TestT`, `TestT_M` with optional `_suffixCamelCase`.
 - Place test functions in the same order as tested code.
@@ -179,7 +189,9 @@ Types and constructors:
   (e.g. `t.Nil(err)`, `t.Err(err, wantErr)`, `t.Match(err, "substr")`, `t.Len(res)`, etc.).
 - Extensively use test helpers to reduce code duplication within and between tests.
 - Choose between a real dependency, a mock and a fake for each test,
-  not once for the whole interface.
+  not once for the whole interface:
+  use the real one when a replacement can't reveal the bugs this test is for,
+  otherwise whatever makes the test fast and clear.
 - Use [gomock](https://go.uber.org/mock/mockgen) by default for interaction-based tests,
   where the assertions are about exact calls, arguments, call counts, matchers, or ordering.
 - Use the mockery template
@@ -229,7 +241,7 @@ in practice, the lost readability outweighs the narrower scope.
 An init statement may contain only technical constructs,
 which the reader can skip and still understand the condition:
 a type conversion, a type assertion, or an extra flag like `, ok` of a map lookup.
-Rarely a new scope is required by itself:
+Rarely a new scope is required by itself, and then even a call may be there:
 e.g. to keep the outer `err` intact without introducing ugly `err2` or `errLongName`.
 
 ```go
@@ -273,7 +285,9 @@ if ok && errExit.ExitCode() == 2 {
 
 ## Shorten context.Context consistently
 
-If current project uses short type alias for `context.Context` somewhere then use it everywhere.
+If a package declares a short alias for `context.Context` then use it everywhere in this package.
+Declare it only where it makes code noticeably easier to read:
+usually in a package which describes many interfaces (like `port`).
 
 ```go
 type Ctx = context.Context
@@ -298,6 +312,8 @@ The **Resolvable Config Struct** is a usual `Config` struct with few extra rules
     - a sentinel value (when some values allowed by a type are not valid for a field);
     - a pointer exported field;
     - a separate exported field with a flag/enum (for modes such as "default/disabled/custom").
+  - Choose the way which is more convenient for users of this `Config`, because it is their API.
+    Fields of different nature may use different ways.
 - implement `Clone() Config` if it contains references to mutable data
   which needs a deep copy (pointer/map/slice/etc.);
   functions and values shared by design (e.g. `slog.Leveler`) do not count;

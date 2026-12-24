@@ -32,8 +32,10 @@ README:
 
 Package doc (`doc.go`):
 
-- Rationale states what tasks the package solves and why this design —
-  no ecosystem surveys or comparisons with alternatives (that is README material).
+- Rationale states what tasks the package solves and why this design:
+  the design often defines behavior which is not visible from the API,
+  and users who expect another behavior misuse the package.
+  No ecosystem surveys or comparisons with alternatives (that is README material).
 - Document contracts and semantics the user must follow:
   invariants, conventions, concurrency guarantees.
 - Non-goals in package doc are usage guidance,

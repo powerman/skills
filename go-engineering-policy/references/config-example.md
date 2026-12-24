@@ -1,6 +1,7 @@
 # Example of a Resolvable Config Struct
 
 It shows each way to tell "unset" from "set to zero", `Clone`, `Resolve` and their use.
+`ReadTimeout` and `WriteTimeout` use different ways only to show both of them.
 
 ```go
 type TLSMode uint8
