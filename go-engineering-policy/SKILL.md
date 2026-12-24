@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.7.0'
+  version: '0.7.1'
 ---
 
 # Go Engineering Policy
@@ -20,9 +20,12 @@ Instructions of the current project (e.g. `AGENTS.md`) take precedence over this
 In somebody else's project (e.g. a fork) its evident style does too, even without instructions:
 do not bring `check` into a project which uses `testify` or plain `testing`.
 
-Apply these rules to code which the task adds or changes.
-If other code should be moved or updated to follow them too (e.g. the Go version in `go.mod`),
-propose it as a separate step, after the current task is reviewed and committed.
+Apply these rules to code which the task adds or changes,
+and to small consequences of this change in other code
+(e.g. capitalize a method which another file starts to use).
+Propose bigger changes of other code (e.g. to move it, to extract a type, to upgrade Go)
+as a separate step, after the current task is reviewed and committed:
+in the same diff they would hide the task itself from the reviewer.
 When extending an existing type or API keep its style instead of mixing two styles in it.
 
 Apply these rules during:
@@ -121,7 +124,7 @@ Treat a file as a small package inside the real one:
 - Methods of a big type may take several files with a common prefix (`log.go`, `log_report.go`).
   These files count as one in the rules below.
 - Case of a field or method is its visibility outside of the file, for unexported types too:
-  capitalize the ones used by other files, and keep all others lowercase.
+  capitalize the ones used by other files (except tests), and keep all others lowercase.
   Code in the same file uses lowercase ones freely, whatever type it belongs to.
 - For an exported type capitalizing also means public API.
   So if other files need its private fields or methods,
