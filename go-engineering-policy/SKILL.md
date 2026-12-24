@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.4.0'
+  version: '0.5.0'
 ---
 
 # Go Engineering Policy
@@ -13,6 +13,12 @@ metadata:
 This skill is the user's own Go policy.
 Its rules are mandatory, not suggestions,
 and ALWAYS take effect when working with Go code.
+Rules about style and structure are means to make code clear:
+if following one of them makes the code less clear, do not follow it.
+
+Instructions of the current project (e.g. `AGENTS.md`) take precedence over this skill.
+In somebody else's project (e.g. a fork) its evident style does too, even without instructions:
+do not bring `check` into a project which uses `testify` or plain `testing`.
 
 Apply these rules during:
 
@@ -64,6 +70,9 @@ Overrides conflicting recommendations from:
 - `go.mod`:
   - Apps must use latest Go version and upgrade as soon as new version is available.
   - Libraries should use latest-1 or older and upgrade only when needs new version's features.
+    This is for compatibility with projects of other people,
+    so an open source app which provides packages to import follows this rule too,
+    but a closed project (or a public example of one) does not.
 - Package main:
   - Single main app: in the repo root.
   - Multiple main apps or helper app: in the `cmd/app-name/`.
@@ -155,7 +164,11 @@ Treat a file as a small package inside the real one:
 - For an exported type capitalizing also means public API.
   So if other files need its private fields or methods,
   extract these into an unexported type, maybe in its own file.
-- Helpers which do not depend on types of the package go to `util.go`.
+- `util.go` is like a separate package `util`:
+  a helper which does not depend on types of the package
+  and may be useful outside of its file, now or in the future,
+  goes there at once, even with a single caller.
+  A helper which makes sense only for the entity of its file stays in that file.
 
 Order code in a file so that it is easy to review from top to bottom:
 
@@ -174,16 +187,23 @@ Order code in a file so that it is easy to review from top to bottom:
 Types and constructors:
 
 - Name a constructor after its type: `NewLog`, not `New`.
-  `New` is fine only for the main type of a package named after it.
+  `New` is fine only for the main type of a package
+  when the package name already tells what is created, whatever the type name is
+  (`redis.New` returns `*redis.Adapter`).
 - Other files set up a value in one of two ways, never in both:
   either without a constructor, by setting its fields,
   or by a constructor, and then they change it only by methods.
 - Choose between a method of a named slice or map type (`wants.Match(e)`)
   and a function over a plain one (`matchWants(e, wants)`)
   by what is clearer and harder to misuse.
-- Use an enum (`queryKind`) instead of several mutually exclusive bools,
-  and an interface with a type per variant instead of a struct
-  where the set of used fields depends on the variant.
+- Use an enum (like `TLSMode` below) instead of several mutually exclusive bools.
+- In a struct with such an enum, a field which some variant does not use is fine:
+  one exception is easy to keep in mind.
+  But when there are about three such fields, the reader has to remember
+  what is valid for which variant, so use an interface with a type per variant instead.
+  In between choose what is clearer.
+  This does not apply to a `Config`, because users fill it by a literal:
+  a mode there is a flag/enum next to the fields it controls.
 - Return "not found" as nil or `ok`, not as -1.
   If a caller has to explain it, return the reason too.
 
@@ -255,7 +275,7 @@ if err, ok := errors.AsType[*exec.ExitError](err); ok && err.ExitCode() == 2 {
     // code
 }
 
-// Bad - technical constructs leak into the outer scope and need aliases.
+// Bad - technical constructs are mixed with logic, so the reader can't skip them.
 value, ok := m[key]
 if ok {
     // code using `value`
@@ -341,7 +361,7 @@ type Config struct {
     ReadTimeout      time.Duration // 0 = default, NoTimeout = disable
     // Separate flag/enum (alternative to Pointer and Sentinel).
     WriteTimeout     time.Duration // 0 = default
-    NoWriteTimeout   bool          // true = disable (ignore WriteTimeout value)
+    NoWriteTimeout   bool          // true = no timeout, even default; WriteTimeout must be 0
 }
 
 // Required only if Config contains mutable data which needs a deep copy.
@@ -371,6 +391,13 @@ func (c Config) Resolve() (Config, error) {
     }
     if c.WriteBufferBytes == nil {
         c.WriteBufferBytes = new(4096)
+    }
+    if c.ReadTimeout == 0 {
+        c.ReadTimeout = 10 * time.Second
+    }
+    // With NoWriteTimeout a default here would make the next Resolve fail.
+    if c.WriteTimeout == 0 && !c.NoWriteTimeout {
+        c.WriteTimeout = 10 * time.Second
     }
     // Normalize.
     c.AppName = strings.TrimSpace(c.AppName)
@@ -423,14 +450,27 @@ List interfaces in `.mockery.yml`, not in `//mockery:` directives:
 this config exists anyway, so directives would spread the configuration over source files,
 and each type would need 3-4 of them.
 
-Choose the output location for each case:
-it may be the interface's package, a `xxxtest` package, a public API, `_test.go` files
-or even another Go module.
+By default put generated code next to the interface, in a file named `*.*.go`
+(e.g. `mock.port.go`, or `mock.port_test.go` when only tests of this package need it):
+such a name is easy to exclude in the config of a linter.
+Some projects have a reason for another place:
+a separate package (e.g. `xxxtest`) or even another Go module.
 
 ## Golang Testing
 
-- Tests must only test the project's own code, not stdlib or third-party libraries.
-  Mock external dependencies (e.g. `os`) and test your logic, not the underlying library.
+- Tests must only test the project's own code, not stdlib or third-party libraries:
+  test your logic, not the underlying library.
+- Replace an external dependency (e.g. `os`, a database, a service, a neighbor module)
+  to make a test fast, or to get a result which is hard to get from the real one (e.g. an error).
+  A replacement must neither hide bugs nor make the test more complex,
+  so choose for each test, not once for the whole interface:
+  - Use the real dependency when a replacement can't reveal the bugs this test is for
+    (e.g. a mock accepts an SQL query with a syntax error),
+    or when the real one is just as convenient:
+    already running (e.g. in docker compose), fast, and test data are easy to isolate.
+  - Use a mock or a fake provided by the dependency itself (e.g. by a neighbor module
+    in a monorepo) instead of generating your own.
+  - Otherwise use a mock or a fake (see below), whichever makes this test clearer.
 - Tests and test helpers must reveal bugs, not survive them:
   a panic on a broken value from the code under test
   (e.g. in `errors.Is` on a typed nil error) is a good result, even in an unrelated test.
