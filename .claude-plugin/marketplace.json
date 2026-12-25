@@ -6,6 +6,11 @@
   },
   "plugins": [
     {
+      "name": "code-cleanup",
+      "source": "./code-cleanup",
+      "description": "Cleanup of just written code before a human reviews it — a reader with a fresh context finds where it breaks your rules for code, and fixes it."
+    },
+    {
       "name": "go-bounded-context-hexagonal",
       "source": "./go-bounded-context-hexagonal",
       "description": "Bounded-Context Hexagonal architecture for Go CLI and backend service applications — port/adapter boundaries, package layout, wiring, and modular monolith patterns."
