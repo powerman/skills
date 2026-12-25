@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using mise and Go.
 metadata:
   author: powerman
-  version: '0.5.1'
+  version: '0.6.0'
 ---
 
 # Project Scripts
@@ -147,7 +147,7 @@ It isn't `mise/go/`: Go scripts don't depend on mise and can be run without it (
   (e.g. "run this container", not "run docker with these arguments"),
   so its Fake stays trivial.
 - A program follows the flat layout of the `go-bounded-context-hexagonal` skill:
-  a thin `main.go`, and `internal/` with
+  one `package main` with a thin `main.go`,
   `port.go` (`App`, `World` of external commands and files, errors, types),
   `app.go`, `cmd.go` (Kong CLI calling `App`), `wire.go`, `world.go` (`RealWorld`).
   When scripts need a change of this layout,
@@ -164,10 +164,10 @@ It isn't `mise/go/`: Go scripts don't depend on mise and can be run without it (
   `main.go` is the quick start of `kongpol` with `App` bound:
 
   ```go
-  var cli internal.CLI
+  var cli CLI
   ctx, k, kctx, err := kongpol.Parse(&cli, kong.Description("…"), kong.UsageOnError())
   if err == nil {
-      kctx.BindTo(internal.WireApp(), (*internal.App)(nil)) // Methods of App take ctx to log by it.
+      kctx.BindTo(WireApp(), (*App)(nil)) // Methods of App take ctx to log by it.
       err = kctx.Run()
   }
   kongpol.FatalIfErrorf(ctx, k, kctx, err)
@@ -198,7 +198,7 @@ Tests apply the rules of the `go-engineering-policy` skill to the two concepts o
   with real commands in a temporary directory (e.g. a real git repository),
   which shows that the commands work on each OS.
 
-Generated Fakes and Mocks are `_test.go` files of package `internal_test` next to `port.go`.
+Generated Fakes and Mocks are `_test.go` files of package `main_test` next to `port.go`.
 `scripts/.mockery.yml` scans every package of scripts for `World`,
 so a new program gets its Fake without a change of the config,
 and the template is a copy of `fake` from `github.com/powerman/mockery-templates`
