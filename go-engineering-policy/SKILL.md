@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.8.0'
+  version: '0.8.1'
 ---
 
 # Go Engineering Policy
@@ -27,6 +27,10 @@ Propose bigger changes of other code (e.g. to move it, to extract a type, to upg
 as a separate step, after the current task is reviewed and committed:
 in the same diff they would hide the task itself from the reviewer.
 When extending an existing type or API keep its style instead of mixing two styles in it.
+
+Many of these rules are about the code as a whole, so check them again when it is finished.
+`go doc -u -all ./path/to/package` prints declarations and docs of private code too, without bodies:
+it is the best view to check names, constructors, visibility, siblings and godoc.
 
 Apply these rules during:
 
@@ -166,6 +170,9 @@ Types and constructors:
 - Other files set up a value in one of two ways, never in both:
   either without a constructor, by setting its fields,
   or by a constructor, and then they change it only by methods.
+  So prepare all data before calling a constructor: a field set after it means an incomplete value.
+- For the same reason other files read a value made by a constructor by methods (`v.Text()`),
+  and a value made without one by its fields.
 - Choose between a method of a named slice or map type (`wants.Match(e)`)
   and a function over a plain one (`matchWants(e, wants)`)
   by what is clearer and harder to misuse.
@@ -178,7 +185,9 @@ Types and constructors:
   This does not apply to a `Config`, because users fill it by a literal:
   a mode there is a flag/enum next to the fields it controls.
 - Return "not found" in the usual Go way (nil, `ok` or an error), but not as -1.
-  If a caller has to explain it, return the reason too.
+- If a caller has to explain a failed search or check, return the reason together with the result:
+  `Match(x) (ok bool, mismatch string)`, not `Match` and `Explain`,
+  which decide the same twice and may be called with different values.
 
 ## Golang Testing
 
