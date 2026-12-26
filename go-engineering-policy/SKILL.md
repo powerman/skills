@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.8.1'
+  version: '0.9.0'
 ---
 
 # Go Engineering Policy
@@ -141,6 +141,8 @@ Treat a file as a small package inside the real one:
 
 Order code in a file so that it is easy to review from top to bottom:
 
+- Errors go first, as global variables, even one-off ones (do not silence `err113`).
+  The text of each must be clear without details added by `fmt.Errorf("%w: …")`.
 - Callers go above callees.
   So capitalized methods, the API of the file, usually go first.
 - A short helper (a function or a lowercase method) with a single caller goes right below it,
