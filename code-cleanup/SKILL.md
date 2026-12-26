@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for any AI coding agent, preferably with subagents.
 metadata:
   author: powerman
-  version: '0.1.0'
+  version: '0.2.0'
 ---
 
 # /code-cleanup
@@ -53,6 +53,9 @@ If you are not told what to check, check all uncommitted changes of the current 
 
 Read first all rules for code which apply here:
 instructions of the user and the project, and skills for the language of the code.
+If the code follows an architecture described by a skill, load this skill too
+(e.g. `go-bounded-context-hexagonal` for a Go application with `port.go`, `app.go` and `wire.go`):
+its description may tell only about design of new code, so it's easy to miss.
 The questions below do not replace these rules,
 they help to find places where the code breaks them.
 
