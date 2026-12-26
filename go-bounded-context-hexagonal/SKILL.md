@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for Go CLI and backend service applications. For reusable libraries, prefer library-focused Go skills instead of this application-architecture skill.
 metadata:
   author: powerman
-  version: '0.8.0'
+  version: '0.9.0'
 ---
 
 # Bounded-Context Hexagonal
@@ -243,6 +243,17 @@ Optional split:
 
 Even when split into files, keep them in the same `port` package.
 Errors are part of the port contract, not internal implementation details.
+So the doc of each interface method must tell which significant errors it returns
+(at least the ones declared in `port`), e.g.:
+
+```go
+// LoginByEmail returns a new access token.
+// Errors: ErrNotFound, ErrWrongPassword.
+LoginByEmail(ctx Ctx, email, password string) (AccessToken, error)
+// Logout invalidates the access token.
+// Errors: none.
+Logout(ctx Ctx, token AccessToken) error
+```
 
 ### Keep `port` outside `app` except in the Flat variant
 
