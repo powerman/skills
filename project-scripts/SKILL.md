@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using mise and Go.
 metadata:
   author: powerman
-  version: '0.6.0'
+  version: '0.6.1'
 ---
 
 # Project Scripts
@@ -158,9 +158,9 @@ It isn't `mise/go/`: Go scripts don't depend on mise and can be run without it (
   A program without a task has it too:
   `scripts:lint` checks specs of all binaries, and a task added later needs no change.
 - `main.go` binds `App` made by `WireApp` to Kong, so a test of the CLI binds a mock instead.
-  A CLI follows the policy of `clipol` through its glue for Kong, `kongpol`:
+  A CLI follows the policy of `kongpol`:
   exit statuses by tables, diagnostics on stderr by slog, standard flags of verbosity.
-  Read the docs of both packages before writing or changing a CLI.
+  Read the doc of this package before writing or changing a CLI.
   `main.go` is the quick start of `kongpol` with `App` bound:
 
   ```go
