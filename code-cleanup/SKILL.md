@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for any AI coding agent, preferably with subagents.
 metadata:
   author: powerman
-  version: '0.2.0'
+  version: '0.3.0'
 ---
 
 # /code-cleanup
@@ -59,12 +59,12 @@ its description may tell only about design of new code, so it's easy to miss.
 The questions below do not replace these rules,
 they help to find places where the code breaks them.
 
-## Three readings
+## Four readings
 
 The code works and passes its checks, but it is a draft:
 most rules can be checked only by looking at the finished code as a whole.
 One look at everything at once finds only what is wrong with single lines.
-So make three separate readings, each shows the code in another way:
+So make four separate readings, each shows the code in another way:
 
 1. **Declarations only**: names, signatures, fields and docs without bodies
    (use a tool which prints docs of private code too, or `grep`).
@@ -83,6 +83,14 @@ So make three separate readings, each shows the code in another way:
    - Would a reader who doesn't know the implementation understand it and know what to fix?
    - Does it show calls and values as the reader wrote them?
    - Take two different values which look the same: does the message tell why they differ?
+4. **English**: all docs, comments and messages in the scope, sentence by sentence.
+   - Is it correct: grammar, articles, prepositions, word order, spelling, punctuation?
+   - Would a native speaker say it this way, or is it a literal translation from another language?
+   - Can it be understood in two ways, or only after reading it twice?
+     Take the right meaning from the code, not from a guess.
+
+   Fix mistakes and unclear phrases, but keep the author's wording where it is already correct:
+   a synonym or a smoother style is not a fix.
 
 Fix the found problems one by one, and revert a fix if the code did not become clearer:
 a reviewer always finds something, but a change which only makes the code different is noise.
@@ -99,6 +107,7 @@ Code cleanup:
 1. Declarations: <groups of functions compared>; <problems found and fixed, or "nothing found">
 2. Bodies: <files read>; <problems found and fixed, or "nothing found">
 3. Messages: <kinds of messages printed>; <problems found and fixed, or "nothing found">
+4. English: <files read>; <problems found and fixed, or "nothing found">
 Changed API or behavior: <old → new, and why; or "none">
 Checks: <commands run and their results>
 Doubts: <what needs a decision of the user, if anything>
