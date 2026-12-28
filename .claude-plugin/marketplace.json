@@ -1,6 +1,6 @@
 {
   "name": "powerman-skills",
-  "description": "Personal agent skills: Go architecture and engineering policy, mise.toml style and project scripts, and a TODO workflow for multi-step tasks.",
+  "description": "Personal agent skills: Go architecture and engineering policy, mise.toml style, project scripts and names of environment variables, and a TODO workflow for multi-step tasks.",
   "owner": {
     "name": "Powerman"
   },
@@ -9,6 +9,11 @@
       "name": "code-cleanup",
       "source": "./code-cleanup",
       "description": "Cleanup of just written code before a human reviews it — a reader with a fresh context finds where it breaks your rules for code, and fixes it."
+    },
+    {
+      "name": "env-var-naming-policy",
+      "source": "./env-var-naming-policy",
+      "description": "Names of environment variables of a project — FOO_… for the application vs _foo_… for the tooling, project prefix, scope of an embedded application, and common ends of names."
     },
     {
       "name": "go-bounded-context-hexagonal",
