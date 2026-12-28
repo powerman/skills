@@ -1,11 +1,11 @@
 ---
 name: mise-toml-style
-description: 'Personal style of mise.toml and mise tasks — layout of the file, a task per step, when `run` is a string, an array of groups or `depends`, safe order of tasks which read and write the same files, sh instead of bash, `sources`/`outputs`, hidden tasks, and verified behaviour of mise which its docs miss. Use it whenever you create, edit, review or refactor mise.toml, a mise task file or an included task file (e.g. tasks.toml), add tools or tasks, combine tasks into fmt/lint/test/ci/default, or debug a task which runs twice, races, skips or sees an old tool — even if the user only says "add a task" or "why does mise do X".'
+description: 'Style of mise.toml and mise tasks, the same for all projects of one owner (the user or their company) — layout of the file, a task per step, when `run` is a string, an array of groups or `depends`, safe order of tasks which read and write the same files, sh instead of bash, `sources`/`outputs`, hidden tasks, and verified behaviour of mise which its docs miss. Use it whenever you create, edit, review or refactor mise.toml, a mise task file or an included task file (e.g. tasks.toml), add tools or tasks, combine tasks into fmt/lint/test/ci/default, or debug a task which runs twice, races, skips or sees an old tool — even if the user only says "add a task" or "why does mise do X".'
 license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using mise.
 metadata:
   author: powerman
-  version: '0.1.2'
+  version: '0.1.3'
 ---
 
 # mise.toml Style
@@ -15,6 +15,9 @@ Facts about mise behind them were verified by experiments
 and are collected in `references/mise-facts.md`:
 read it before relying on an unusual behaviour of mise
 or when a task behaves in an unexpected way.
+
+In somebody else's project, including a fork of it, follow its evident style
+instead of these rules, but the facts about mise are still useful there.
 
 Where scripts of a project live (inline, `mise/tasks/`, Go) is described by the
 `project-scripts` skill.
