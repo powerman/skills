@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.9.0'
+  version: '0.10.0'
 ---
 
 # Go Engineering Policy
@@ -213,6 +213,9 @@ Types and constructors:
   not once for the whole interface:
   use the real one when a replacement can't reveal the bugs this test is for,
   otherwise whatever makes the test fast and clear.
+- Before writing or changing tests which need a running service (e.g. a database),
+  or mise tasks, `docker-compose.yml` and CI for such tests,
+  read `references/integration-tests.md`.
 - Use [gomock](https://go.uber.org/mock/mockgen) by default for interaction-based tests,
   where the assertions are about exact calls, arguments, call counts, matchers, or ordering.
 - Use the mockery template
