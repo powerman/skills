@@ -27,7 +27,7 @@ gotestsum = 'latest'
 
 
 [env]
-SCRIPTS_BIN = '{{config_root}}/.cache/scripts' # Go scripts built by scripts:build.
+_scripts_bin = '{{config_root}}/.cache/scripts' # Go scripts built by scripts:build.
 
 
 [vars]
@@ -69,8 +69,8 @@ description = 'Print a greeting (example of a task in Go)'
 depends = ['scripts:build']
 usage = 'mount run="mise run -q hello --usage-spec"'
 raw_args = true
-run = '"${SCRIPTS_BIN:?}/hello"'
-run_windows = '"%SCRIPTS_BIN%\hello"' # Only in a project which supports Windows.
+run = '"${_scripts_bin:?}/hello"'
+run_windows = '"%_scripts_bin%\hello"' # Only in a project which supports Windows.
 
 [tasks.cachedir]
 hide = true

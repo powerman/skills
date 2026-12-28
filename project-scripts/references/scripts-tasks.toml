@@ -9,25 +9,25 @@ go mod tidy
 '''
 
 ['scripts:build']
-description = 'Build Go scripts into $SCRIPTS_BIN'
+description = 'Build Go scripts into $_scripts_bin'
 hide = true
 dir = 'scripts'
 silent = 'stdout' # Hide "sources up-to-date, skipping", but keep build errors.
 sources = ['**/*']
-outputs = ['{{env.SCRIPTS_BIN}}/*']
+outputs = ['{{env._scripts_bin}}/*']
 run = '''
-for f in "${SCRIPTS_BIN:?}"/*; do
+for f in "${_scripts_bin:?}"/*; do
     [ -d "${f##*/}" ] || rm -f "$f"
 done
-go build -ldflags="-s -w" -o "${SCRIPTS_BIN:?}/" ./...
+go build -ldflags="-s -w" -o "${_scripts_bin:?}/" ./...
 '''
 # Only in a project which supports Windows.
 run_windows = """
-powershell -NoProfile -Command "if (Test-Path $env:SCRIPTS_BIN) { \
-    Get-ChildItem $env:SCRIPTS_BIN -File \
+powershell -NoProfile -Command "if (Test-Path $env:_scripts_bin) { \
+    Get-ChildItem $env:_scripts_bin -File \
     | Where-Object { -not (Test-Path -PathType Container $_.BaseName) } \
     | Remove-Item }" \
-&& go build -ldflags="-s -w" -o "%SCRIPTS_BIN%/" ./...\
+&& go build -ldflags="-s -w" -o "%_scripts_bin%/" ./...\
 """
 
 ['scripts:generate']
@@ -71,7 +71,7 @@ depends = 'scripts:build'
 # usage lint prints both "No issues found." and findings to stdout,
 # so findings are shown by a second run only when the first one fails.
 run = '''
-for f in "${SCRIPTS_BIN:?}"/*; do
+for f in "${_scripts_bin:?}"/*; do
     spec=$("$f" --usage-spec)
     printf '%s\n' "$spec" | usage lint -W - >/dev/null 2>&1 ||
         printf '%s\n' "$spec" | usage lint -W -

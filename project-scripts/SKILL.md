@@ -1,11 +1,11 @@
 ---
 name: project-scripts
-description: 'Personal policy for scripts of a project — where a script lives (inline in mise.toml, a shell file in mise/tasks/, or a Go program in scripts/), when shell must be rewritten in Go, and how Go scripts are laid out, built, run by tasks and by each other, tested, linted and covered. Use it whenever you write, move, review or plan a script or a mise file task, add or change scripts/, port a shell script to Go, want to add a test or a shared library to a script, make one script or task run another, or decide whether a project needs shfmt/shellcheck — even if the user only says "add a task which does X" or "this script got too complex".'
+description: 'Policy for scripts of a project, the same for all projects of one owner (the user or their company) — where a script lives (inline in mise.toml, a shell file in mise/tasks/, or a Go program in scripts/), when shell must be rewritten in Go, and how Go scripts are laid out, built, run by tasks and by each other, tested, linted and covered. Use it whenever you write, move, review or plan a script or a mise file task, add or change scripts/, port a shell script to Go, want to add a test or a shared library to a script, make one script or task run another, or decide whether a project needs shfmt/shellcheck — even if the user only says "add a task which does X" or "this script got too complex".'
 license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using mise and Go.
 metadata:
   author: powerman
-  version: '0.6.1'
+  version: '0.7.0'
 ---
 
 # Project Scripts
@@ -13,6 +13,9 @@ metadata:
 Shell is a poor language for programming, so projects keep logic out of shell scripts.
 When a script can't be avoided, it climbs a ladder of places,
 and a script which gets complex is rewritten in Go instead of growing in shell.
+
+This policy does not apply to somebody else's project, including a fork of it:
+keep its scripts where and as they are, and write new ones in its evident style.
 
 This approach is still being worked out on real projects.
 When a project already has Go scripts in `scripts/`,
@@ -211,23 +214,23 @@ which the root `mise.toml` gives to every task and binary:
 
 ```toml
 [env]
-SCRIPTS_BIN = '{{config_root}}/.cache/scripts' # Go scripts built by scripts:build.
+_scripts_bin = '{{config_root}}/.cache/scripts' # Go scripts built by scripts:build.
 ```
 
 Tasks and binaries find binaries only by this variable:
 it works from any `dir`, and it's the only place which names the directory.
 
 - A task which runs a binary has `depends = ['scripts:build']`
-  and starts it as `"${SCRIPTS_BIN:?}/<name>"`, even many times in a loop:
+  and starts it as `"${_scripts_bin:?}/<name>"`, even many times in a loop:
   a start takes a few milliseconds.
   `scripts:build` rebuilds binaries only when files of `scripts/` change.
   `go run` isn't used: it adds a line `exit status N` to the output of a failed program
   and exits with status 1 whatever the status of the program was;
   also a task with `go run` starts in about 130 ms against about 90 ms of a task with a binary.
 - A shell file task runs a binary the same way
-  (`#MISE depends=["scripts:build"]`, then `"${SCRIPTS_BIN:?}/<name>"`),
+  (`#MISE depends=["scripts:build"]`, then `"${_scripts_bin:?}/<name>"`),
   so a linear shell script can leave its hard part to a Go script.
-- A binary starts another binary as `filepath.Join(os.Getenv("SCRIPTS_BIN"), "<name>")`,
+- A binary starts another binary as `filepath.Join(os.Getenv("_scripts_bin"), "<name>")`,
   without a build: the task which started it has built all binaries.
   `wire.go` reads the variable and passes it to the real `World`,
   so an integration test sets its own directory,
@@ -240,7 +243,7 @@ it works from any `dir`, and it's the only place which names the directory.
   - mise prints `[<task>] ERROR task failed` on any non-zero exit status,
     even on one which is a normal result of the binary (e.g. "conflicts are left"),
     and no flag hides it.
-- `SCRIPTS_BIN` isn't put into `PATH`.
+- `_scripts_bin` isn't put into `PATH`.
   Binaries have short common names (`test`, `build`, `install`),
   which would shadow commands in every task, in the activated shell of the developer
   and in everything started from it (git would even take `git-foo` as its subcommand).
@@ -257,7 +260,7 @@ description = 'Print a greeting'
 depends = ['scripts:build']
 usage = 'mount run="mise run -q hello --usage-spec"'
 raw_args = true
-run = '"${SCRIPTS_BIN:?}/hello"'
+run = '"${_scripts_bin:?}/hello"'
 ```
 
 The task rebuilds the binary before each run and completes its arguments,
@@ -319,11 +322,11 @@ A project which doesn't support Windows has no `run_windows` in tasks of scripts
 
 In a project which supports Windows:
 
-- mise runs inline scripts by `cmd /c` on Windows, which doesn't expand `$SCRIPTS_BIN`,
-  so a task which runs a binary has `run_windows = '"%SCRIPTS_BIN%\hello"'`.
+- mise runs inline scripts by `cmd /c` on Windows, which doesn't expand `$_scripts_bin`,
+  so a task which runs a binary has `run_windows = '"%_scripts_bin%\hello"'`.
 - Tasks needed to run and test scripts (`scripts:build`, `scripts:test`)
   work in cmd too, with `run_windows` where they use sh:
-  `%SCRIPTS_BIN%` instead of `$SCRIPTS_BIN`, PowerShell instead of a loop.
+  `%_scripts_bin%` instead of `$_scripts_bin`, PowerShell instead of a loop.
   Other tasks to develop scripts may need POSIX sh (e.g. Git Bash).
 - Tools of `mise.toml` may be unavailable on Windows,
   so CI on Windows installs only tools of scripts (`install_args` of `jdx/mise-action`)
@@ -332,7 +335,7 @@ In a project which supports Windows:
 A binary doesn't need mise,
 so CI may build and test scripts by Go alone on platforms of the project without mise.
 There `KONGUSAGE_TEST_SKIP_USAGE=1` makes the test of the spec skip the missing tool `usage`,
-and CI sets `SCRIPTS_BIN` itself to build and run binaries.
+and CI sets `_scripts_bin` itself to build and run binaries.
 
 ### Coverage of scripts
 
