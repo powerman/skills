@@ -143,15 +143,15 @@ run = '''
 description = 'Wait for MySQL if integration tests are enabled'
 hide = true
 quiet = true
-run = 'dockerize -wait-list "{{env.FOO_TEST_MYSQL_URL | default(value="")}}" -timeout 60s'
+run = 'dockerize -wait-list "$FOO_TEST_MYSQL_URL" -timeout 60s'
+run_windows = 'dockerize -wait-list "{{env.FOO_TEST_MYSQL_URL | default(value="")}}" -timeout 60s'
 ```
 
 - Wait by `dockerize` with the URL used by tests: it logs in as the same user to the same database.
   An open port or a healthcheck of the container do not prove that the service is ready.
   Update `dockerize` in `mise.lock` if it does not support the scheme of the URL
   (`postgres://` needs 0.26.0).
-- `-wait-list` accepts an empty value, so the task needs no condition when tests are disabled,
-  and a template instead of `$FOO_TEST_MYSQL_URL` also works in `cmd` on Windows.
+- `-wait-list` accepts an empty value, so the task needs no condition when tests are disabled.
 
 ## docker-compose.yml
 
