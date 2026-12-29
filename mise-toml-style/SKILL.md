@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using mise.
 metadata:
   author: powerman
-  version: '0.1.3'
+  version: '0.1.4'
 ---
 
 # mise.toml Style
@@ -121,6 +121,11 @@ and restructuring tasks only to avoid such a rerun usually breaks that.
 - A task which needs bash is too complex for TOML: it becomes a file in `mise/tasks/`.
   Don't get used to bash in tasks by `shell = 'bash -c'` or a shebang in `run`:
   it turns a one-line `run` into four lines and hides that the task outgrew TOML.
+- Use an environment variable as `"$FOO_URL"`, not as a template `{{env.FOO_URL}}`:
+  a value from a template becomes a part of the script,
+  so the shell changes a password which contains `$` and fails on a quote.
+  In `run_windows` use `%FOO_URL%`, or a template with `default` if the variable may be unset:
+  cmd leaves `%FOO_URL%` as is in this case.
 - errexit doesn't fire inside a condition of `if` or in `&&`/`||` chains,
   and a pipe has the exit status of its last command.
   sh on CI (dash) may lack `pipefail`, so a failure of the left side of a pipe
