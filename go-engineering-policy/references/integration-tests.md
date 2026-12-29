@@ -59,7 +59,7 @@ This section is for opt-in tests.
 - Limit the time to connect:
   with a wrong address the test must fail with a clear error, not hang.
   `EnsureTempDB` does it by itself.
-- The error must be clear without README: tell which variable to check,
+- The error must be clear without documentation: tell which variable to check,
   because the address alone does not tell where it comes from.
   Do not show the password from the URL:
   e.g. an error of `url.Parse` contains it,
@@ -229,31 +229,41 @@ jobs:
 - A step builds the URL, because `env` of a job can't refer to `env` of the workflow.
   `ports` can't too, so the standard port is hardcoded: nobody changes it on CI.
 
-## README
+## Documentation
 
-Add the section `Test`.
+README is read to decide whether the project fits,
+so where to describe how to run integration tests depends on whether they matter for this:
+
+- Usually they do not (e.g. for users of a library), so describe them in `TESTING.md`.
+- A public example of a project is also read to learn what it is like to work on such a project,
+  including its tests, so describe them in README.
+
 Describe there only privileges which tests really need: they depend on the service.
 Do not describe there what a clear error tells anyway.
 
 ````markdown
-## Test
+# Testing
 
 Integration tests are skipped unless `FOO_TEST_MYSQL_URL` is set to the URL of a MySQL server
 whose user is allowed to create and drop databases
 with names starting with the database name from this URL.
 
-To run them with MySQL from `docker-compose.yml`,
-create `mise.local.toml` with any free port:
+To run them with MySQL from `docker-compose.yml`:
 
-```toml
-[env]
-_foo_mysql_addr_port = '13306'
-FOO_TEST_MYSQL_URL = 'mysql://{{env._foo_mysql_auth_login}}:{{env._foo_mysql_auth_pass}}@127.0.0.1:{{env._foo_mysql_addr_port}}/{{env._foo_mysql_db_name}}'
-```
+1. Install [mise](https://mise.jdx.dev/getting-started.html).
+2. Add `mise.local.toml` to your global git ignore (by default it is `~/.config/git/ignore`),
+   because this file contains only your own settings.
+3. Create `mise.local.toml` with any free port:
 
-and start MySQL:
+   ```toml
+   [env]
+   _foo_mysql_addr_port = '13306'
+   FOO_TEST_MYSQL_URL = 'mysql://{{env._foo_mysql_auth_login}}:{{env._foo_mysql_auth_pass}}@127.0.0.1:{{env._foo_mysql_addr_port}}/{{env._foo_mysql_db_name}}'
+   ```
 
-```bash
-mise x -- docker compose up -d
-```
+4. Start MySQL:
+
+   ```bash
+   mise x -- docker compose up -d
+   ```
 ````
