@@ -179,8 +179,6 @@ services:
       - source: mysql-grant
         target: /docker-entrypoint-initdb.d/grant.sql
     healthcheck:
-      # Temporary server used to initialize a new database is available only by the socket,
-      # which is used for localhost.
       test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1']
       start_period: 60s
       start_interval: 1s
@@ -189,8 +187,6 @@ services:
 
 - The port is published only on 127.0.0.1, because everyone knows the password.
 - PostgreSQL needs no init script: `POSTGRES_USER` is a superuser.
-  Its temporary server is also available only by the socket,
-  so use `pg_isready -h 127.0.0.1` with the user and the database.
 - The healthcheck only shows problems in `docker ps`, so it is frequent only during the start.
 
 ## GitHub workflow

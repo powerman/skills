@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Claude Code or similar AI coding agents, and for projects using Golang.
 metadata:
   author: powerman
-  version: '0.10.3'
+  version: '0.10.4'
 ---
 
 # Go Engineering Policy
