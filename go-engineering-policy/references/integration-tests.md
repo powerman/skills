@@ -48,18 +48,19 @@ This section is for opt-in tests.
 ## Tests
 
 - When possible, each test should create its own temporary database
-  with the package and `t.Name()` in the name
   (e.g. by `EnsureTempDB` of `powerman/mysqlx` or `powerman/pqx`):
   then tests run in parallel and do not touch existing data.
-  `t.Name()` alone is not enough,
+  The name of the database must contain the import path of the package and `t.Name()`,
   because `go test ./...` also runs tests of different packages in parallel.
-  PostgreSQL silently cuts a name to 63 bytes, so long names may become the same.
+  `EnsureTempDB` adds the path of its caller by itself and shortens a long name safely.
 - Use `TestMain` for setup only if several tests share an expensive resource.
   When you move setup out of it, keep `TestMain` itself:
   `testinit.Main` and `check.TestMain` also print statistics of `check`.
 - Limit the time to connect:
   with a wrong address the test must fail with a clear error, not hang.
-- The error must be clear without README: tell which variable to check.
+  `EnsureTempDB` does it by itself.
+- The error must be clear without README: tell which variable to check,
+  because the address alone does not tell where it comes from.
   Do not show the password from the URL:
   e.g. an error of `url.Parse` contains it,
   but errors of `mysqlx.ParseURL` and `pqx.ParseURL` do not.
@@ -70,28 +71,34 @@ E.g. a package which works with a database usually needs only one short helper:
 ```go
 package dal_test
 
-// tempDB returns config of a new database which is dropped at the end of the test.
+const envURL = "FOO_TEST_MYSQL_URL"
+
+// testConfig returns config of the MySQL server for integration tests.
 // It skips the test if integration tests with MySQL are not enabled.
-func tempDB(t *check.TB) *mysql.Config {
+func testConfig(t *check.TB) *mysql.Config {
     t.Helper()
 
-    url := os.Getenv("FOO_TEST_MYSQL_URL")
+    url := os.Getenv(envURL)
     if url == "" {
-        t.Skip("set FOO_TEST_MYSQL_URL to run this test, e.g. mysql://test:test@127.0.0.1:13306/gotest")
+        t.Skip("set " + envURL + " to run this test, e.g. mysql://test:test@127.0.0.1:13306/gotest")
     }
     cfg, err := mysqlx.ParseURL(url)
-    t.Nil(err, "bad FOO_TEST_MYSQL_URL")
-    if cfg.Timeout == 0 {
-        cfg.Timeout = 3 * time.Second
-    }
-    tempCfg, cleanup, err := mysqlx.EnsureTempDB(log.New(t.Output(), "", 0), "dal_test_"+t.Name(), cfg)
-    t.Nil(err, "is MySQL from FOO_TEST_MYSQL_URL running and ready at "+cfg.Addr+" ?")
-    t.Cleanup(cleanup)
-    return tempCfg
+    t.Nil(err, "bad "+envURL)
+    return cfg
+}
+
+func TestRepo(tt *testing.T) {
+    tt.Parallel()
+    t := check.Must(tt)
+
+    cfg, cleanup, err := mysqlx.EnsureTempDB(t.Context(), t.Name(), testConfig(t))
+    t.Nil(err, "check "+envURL)
+    t.Cleanup(func() { t.Nil(cleanup()) })
+    // …
 }
 ```
 
-With `pqx` the helper is similar, but returns `*sql.DB`, like `pqx.EnsureTempDB` does.
+With `pqx` everything is the same, except the type of config.
 
 ## Variables
 
